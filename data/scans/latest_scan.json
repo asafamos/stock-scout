@@ -1,6 +1,6 @@
 {
-  "timestamp": "2026-11-27T22:45:18.774946Z",
-  "universe_size": 42,
+  "timestamp": "2026-11-30T14:43:54.912573Z",
+  "universe_size": 140,
   "universe_name": "default",
   "config_version": "unknown",
   "lookback_days": 250,
@@ -146,7 +146,9 @@
     "MarketCap_Defaulted",
     "Fundamental_Backtest_Unsafe",
     "Fundamental_From_Store",
+    "sector",
     "Market_Cap",
+    "Sector",
     "PE_Ratio",
     "PEG_Ratio",
     "Debt_to_Equity",
@@ -154,7 +156,6 @@
     "Margin",
     "PS_Ratio",
     "PB_Ratio",
-    "Sector",
     "Industry",
     "Vol_Avg",
     "Dividend",
@@ -185,7 +186,6 @@
     "Target_Source",
     "Stop_Source",
     "Volume_UpDown_Ratio",
-    "Volume_Penalty",
     "FinalScore",
     "VIX_Value",
     "VIX_Source",
@@ -197,11 +197,11 @@
     "SignalStrength"
   ],
   "scan_type": "auto_github_actions",
-  "universe_count": 2000,
+  "universe_count": 1999,
   "provider": "Unknown",
-  "results_count": 42,
+  "results_count": 140,
   "batches_ok": 10,
   "beta_filter_enabled": true,
   "fundamental_enabled": true,
-  "runtime_seconds": 1810.9
+  "runtime_seconds": 735.7
 }
