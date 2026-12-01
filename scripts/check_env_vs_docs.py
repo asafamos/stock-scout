@@ -67,6 +67,7 @@ EXPECTED = {
     "TRADE_EXIT_PROFILE":         "atr_wide",   # 2026-09-29 canary; roll back with legacy
     "TRADE_V2_SLEEVE":            "1",          # 2026-09-30 v2 sleeve LIVE (owner set it on the VPS); rollback = 0 (and this + CLAUDE.md)
     "TRADE_CORETREND":            "1",          # 2026-10-02 CoreTrend LIVE (owner set it); rollback = 0 or kill file data/state/coretrend_disabled.json (and this + CLAUDE.md)
+    "TRADE_LEGACY_RISK_BUDGET_PCT": "6",           # 2026-12-01 aggregate risk budget for the legacy channel (owner-delegated): sum of qty x entry x trail% of open legacy positions <= 6 % of NetLiq; rollback = 0 (and this + CLAUDE.md)
     "TRADE_MIN_POSITION_NOTIONAL_USD": "150",       # 2026-10-06 cost-aware floor (owner-approved): skip dust buys (<$150); rollback = 0 (and this + CLAUDE.md)
     "TRADE_ML_GATE_ENABLED": "0",                   # 2026-10-07 ML decoupled from the buy gates (owner-approved P2-A2); rollback = 1 (and ML_IN_DECISIONS=1 for scoring) + this + CLAUDE.md
     # ── Ops guards ──────────────────────────────────────────────

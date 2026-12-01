@@ -2232,6 +2232,29 @@ class OrderManager:
             logger.info("  ATR-WIDE exit: trail %.1f%% (ATR %.1f%%), time exit %s", trail_pct,
                         _xp.atr_percent(atr_pct), target_date)
 
+        # ── Aggregate legacy risk budget (2026-12-01; TRADE_LEGACY_RISK_BUDGET_PCT, 0 = off) ──
+        try:
+            from core.trading import risk_budget as _rb
+            if _rb.budget_pct() > 0:
+                try:
+                    _nl_b = float(self.client.get_net_liquidation() or 0)
+                except Exception:
+                    _nl_b = 0.0
+                _q3, _rem, _why = _rb.capped_qty(price, trail_pct, _nl_b, self.tracker.get_open_positions_strict(), qty)
+                if _q3 != qty:
+                    if _q3 <= 0:
+                        logger.info("SKIP %s: %s", ticker, _why)
+                        return {"ticker": ticker, "status": "skipped", "reason": _why}
+                    from core.trading.policy import notional_floor_reason as _nfr
+                    _fr = _nfr(_q3, price, float(getattr(self.cfg, "min_position_notional_usd", 0.0) or 0.0))
+                    if _fr:
+                        logger.info("SKIP %s: %s (after %s)", ticker, _fr, _why)
+                        return {"ticker": ticker, "status": "skipped", "reason": f"{_fr}; {_why}"}
+                    logger.info("  legacy risk budget: qty %d -> %d (%s)", qty, _q3, _why)
+                    qty = _q3
+        except Exception as _rb_exc:  # the budget is a limiter, never a reason to crash a buy path
+            logger.warning("risk budget check failed (%s) — continuing without it", _rb_exc)
+
         # Execute as OCA bracket: buy + trailing stop + limit sell (linked).
         # 2026-05-29: pass a marketable LIMIT price = reference price ×
         # (1 + buffer). `price` here is the live-refreshed quote (or scan

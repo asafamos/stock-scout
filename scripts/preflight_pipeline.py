@@ -89,6 +89,10 @@ def main() -> int:
         positions = client.get_positions() or []
         n_pos = len(positions)
         try:
+            netliq_pf = float(client.get_net_liquidation() or 0.0)
+        except Exception:
+            netliq_pf = 0.0
+        try:
             cash = float(client.get_cash_balance() or 0.0)
         except Exception as _e:
             print(f"IB_UNAVAILABLE:cash_balance_failed:{_e}")
@@ -123,6 +127,18 @@ def main() -> int:
         reasons.append(f"positions_full({n_pos}/{max_pos})")
     if cash < min_viable:
         reasons.append(f"cash_insufficient(${cash:.0f}<${min_viable:.0f})")
+    # Aggregate legacy risk budget (2026-12-01): when even the smallest allowed trade (floor x 8 % trail) no longer
+    # fits, the buy cannot happen — run in SCAN_ONLY mode instead of an evaluation that can only be skipped.
+    try:
+        from core.trading import risk_budget as _rb
+        if _rb.budget_pct() > 0 and netliq_pf > 0:
+            from core.trading.position_tracker import PositionTracker
+            _rem = _rb.remaining_usd(netliq_pf, PositionTracker(CONFIG).get_open_positions_strict())
+            _need = min_viable * 0.08
+            if _rem is not None and _rem < _need:
+                reasons.append(f"risk_budget(${max(_rem, 0):.0f}<${_need:.0f})")
+    except Exception:
+        pass
 
     if reasons:
         print(f"SKIP:{','.join(reasons)}:positions={n_pos}:cash=${cash:.0f}")
