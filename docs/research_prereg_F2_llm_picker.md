@@ -57,3 +57,9 @@ Process note: to reduce the chance of further misses the weekly cadence should n
 ---
 ## AMENDMENT A6 (2026-10-29) — the weekly round is now run by an unattended scheduled session (procedure only)
 Reason: the 2026-10-25 round was missed (A5) because it depended on a human opening a session. Change in PROCEDURE only: a scheduled Claude session on the owner's Mac (Sunday 14:00 Israel time, catch-up Monday 10:00, no-op if already logged) executes `docs/f2_round_runbook.md`; deterministic steps (round date, data cut-off = Friday close, the pre-open deadline = Monday 09:30 New York, prompt text, validation of exactly 5 distinct pool tickers with confidence 1-5, hashing, commit) are in `scripts/forward/f2_round.py` with unit tests. The three pickers are still FRESH subagents with the unchanged prompt files (hashes logged per round); nothing in the pool construction, controls, decision rule or α changes. A GitHub workflow (`f2_watchdog.yml`, Monday 11:30 UTC) alerts if no round for the latest Sunday exists on origin/main. Rounds written by the automation carry `"automated": true`. A round that cannot be committed before the entry open is NOT run late and is logged as missed.
+
+## Closing addendum (2026-12-01) — study CLOSED by owner decision
+
+The study is stopped before its evaluation point (it needed ≥ 20 resolved rounds, 26 planned). **No verdict is claimed**; `f2_resolve.py` printed no verdict and no interim result was used for this decision.
+
+Reasons: only a handful of rounds were logged (10-04, 10-06, 10-11, 10-18, 10-29); every round after 10-29 was missed (unattended-session permission stalls, then the FMP quota/plan limits the pack builder depends on, then the machine's time zone moving the Monday catch-up past the deadline). The owner decided to stop. Logged rounds and files are kept. Restarting requires a new pre-registration.

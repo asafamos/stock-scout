@@ -6,8 +6,8 @@ permissions:
   contents: write
 
 on:
-  schedule:
-    - cron: '30 22 * * 1-5'
+  # F1 CLOSED 2026-12-01 (owner decision): schedule removed; the collected files stay for reference.
+  # See the closing addendum in docs/research_prereg_F1_forward_test.md. Manual run only.
   workflow_dispatch:
 
 concurrency:

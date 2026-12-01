@@ -191,7 +191,7 @@ Local `.env` has all 10 provider keys (FMP, POLYGON, FINNHUB, TIINGO, ALPHA_VANT
 - **Scan loading**: order_manager auto-picks the most recent scan file (GH Actions parquet or Streamlit JSON) by modification time
 
 ### Data providers + notifications (2026-12-01)
-- **FMP is reserved for the F1 collector** (plan limit exhausted since 2026-11-13; no further spend until there is evidence of an edge). Scans: universe from the yfinance screener, fundamentals Finnhub + yfinance, ETF/VIX from yfinance; alpha/eodhd/simfin fundamentals off (`FUND_DISABLED_DEFAULT`). VPS quotes: Finnhub (`LIVE_QUOTE_FMP=1` to add FMP). CoreTrend: FMP then yfinance.
+- **FMP: no further spend until there is evidence of an edge** (plan limit exhausted 2026-11-13, now free-tier restrictions). Its former exclusive consumer, the F1 collector, was CLOSED on 2026-12-01 together with F2. Scans: universe from the yfinance screener, fundamentals Finnhub + yfinance, ETF/VIX from yfinance; alpha/eodhd/simfin fundamentals off (`FUND_DISABLED_DEFAULT`). VPS quotes: Finnhub (`LIVE_QUOTE_FMP=1` to add FMP). CoreTrend: FMP then yfinance.
 - **Local test runs MUST set `STOCKSCOUT_NO_SUPABASE=1`** — overriding SUPABASE_URL is not enough (secrets.toml wins).
 - Telegram: routine pipeline messages are digested into the end-of-day summary; `TELEGRAM_VERBOSE=1` restores per-step messages.
 - Provider health: `python -m scripts.provider_benchmark`; FMP usage: `python -m scripts.fmp_usage_report`.

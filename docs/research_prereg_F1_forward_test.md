@@ -21,3 +21,9 @@ Note: the insider purchase store starts empty on 2026-10-03 (+ the latest feed's
 
 ## What would change the live system
 Nothing automatically. A pass is a recommendation to the owner (who decides) for a small, capped, kill-switched sleeve; a fail closes the idea.
+
+## Closing addendum (2026-12-01) — study CLOSED by owner decision
+
+The study is stopped before its evaluation point. **No verdict is claimed** (neither for nor against the hypothesis); the resolver was never written and no outcome was looked at.
+
+Reasons: the data source (FMP) has refused the congress queries since 2026-11-13 (plan limit, then HTTP 402 on `limit` > 25 / page > 0), so collection is incomplete from that date; the earliest usable sample was mid-2027; the owner decided not to spend further money or maintenance on it. The collected `data/forward/*.jsonl` files are kept. Restarting requires a new pre-registration.

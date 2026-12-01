@@ -7,8 +7,8 @@ permissions:
   contents: read
 
 on:
-  schedule:
-    - cron: '30 11 * * 1'    # Monday 11:30 UTC
+  # F2 CLOSED 2026-12-01 (owner decision): schedule removed so no "round missing" alerts are sent.
+  # See the closing addendum in docs/research_prereg_F2_llm_picker.md. Manual run only.
   workflow_dispatch: {}
 
 jobs:
