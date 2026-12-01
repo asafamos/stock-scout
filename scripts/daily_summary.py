@@ -397,6 +397,9 @@ def operations_digest(for_date: str, digest_path: Path = None, f1_path: Path = N
         f1 = json.loads(f1_path.read_text())
         if f1.get("skipping_since"):
             out.append(f"  F1 data collection paused since {f1['skipping_since']} (FMP quota)")
+        elif f1.get("plan_limited"):
+            out.append(f"  F1 incomplete since {f1.get('plan_limited_since')}: FMP plan refuses "
+                       + ", ".join(f1["plan_limited"]))
     except (OSError, ValueError):
         pass
     return out

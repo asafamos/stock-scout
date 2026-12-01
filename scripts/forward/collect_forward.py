@@ -21,6 +21,9 @@ NOW = datetime.now(timezone.utc); CUT = (NOW - timedelta(days=args.days)).strfti
 NUM = re.compile(r"[\d,]+")
 
 
+PLAN_LIMITED = set()  # endpoints refused with HTTP 402 (subscription limits) during this run
+
+
 def get(q):
     for a in range(4):
         try:
@@ -29,6 +32,9 @@ def get(q):
         except Exception as e:
             if getattr(e, "code", None) == 429:
                 quota_skip(q.split('?')[0])
+            if getattr(e, "code", None) == 402:  # the current subscription forbids this query: say so (it used to be silent)
+                PLAN_LIMITED.add(q.split('?')[0])
+                return []
             if any(c in str(e) for c in ("400", "402", "404")): return []
             time.sleep(2 * (a + 1))
     raise SystemExit(f"FMP failed: {q.split('?')[0]}")
@@ -123,6 +129,14 @@ try:  # a successful run closes any quota gap
     else:
         _d = {}
     _d["last_ok"] = NOW.strftime("%Y-%m-%dT%H:%MZ")
+    if PLAN_LIMITED:
+        _d["plan_limited"] = sorted(PLAN_LIMITED)
+        _d.setdefault("plan_limited_since", NOW.strftime("%Y-%m-%d"))
+        print("::warning::F1 incomplete: FMP subscription refuses (402) " + ", ".join(sorted(PLAN_LIMITED))
+              + " — no congress/insider rows were collected from those queries")
+    else:
+        _d.pop("plan_limited", None)
+        _d.pop("plan_limited_since", None)
     json.dump(_d, open(_st, "w"), indent=1)
 except Exception:
     pass

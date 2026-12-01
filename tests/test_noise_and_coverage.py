@@ -101,3 +101,22 @@ def test_month_end_alert_says_when_it_is_live(monkeypatch, tmp_path):
     assert "Paper only" in cp._execution_note()
     monkeypatch.setenv("TRADE_CORETREND", "0")
     assert "Paper only" in cp._execution_note()
+
+
+def test_f1_plan_limit_is_visible_not_silent(tmp_path):
+    import os, subprocess, sys, textwrap, io
+    code = textwrap.dedent('''
+        import os, sys, urllib.request, urllib.error
+        os.environ["FMP_API_KEY"] = "x"
+        def fake(*a, **k): raise urllib.error.HTTPError("u", 402, "premium", {}, None)
+        urllib.request.urlopen = fake
+        sys.argv = ["collect_forward.py", "--out", os.environ["OUT"]]
+        import runpy; runpy.run_path("scripts/forward/collect_forward.py", run_name="__main__")
+    ''')
+    env = dict(os.environ, OUT=str(tmp_path / "p"), FMP_METER="0")
+    r = subprocess.run([sys.executable, "-c", code], env=env, capture_output=True, text=True)
+    assert r.returncode == 0 and "::warning::F1 incomplete" in r.stdout, r.stdout + r.stderr
+    st = json.loads((tmp_path / "p" / "f1_status.json").read_text())
+    assert "senate-latest" in st["plan_limited"] and st["plan_limited_since"]
+    txt = "\n".join(operations_digest("2026-12-01", tmp_path / "none.log", tmp_path / "p" / "f1_status.json"))
+    assert "F1 incomplete" in txt
