@@ -27,9 +27,26 @@ def get(q):
             with urllib.request.urlopen(f"https://financialmodelingprep.com/stable/{q}&apikey={KEY}", timeout=40) as r:
                 return json.loads(r.read())
         except Exception as e:
+            if getattr(e, "code", None) == 429:
+                quota_skip(q.split('?')[0])
             if any(c in str(e) for c in ("400", "402", "404")): return []
             time.sleep(2 * (a + 1))
     raise SystemExit(f"FMP failed: {q.split('?')[0]}")
+
+
+def quota_skip(endpoint):
+    """FMP plan limit reached (rolling 30-day window): skip quietly (exit 0 + CI warning) and record the gap.
+    Any other failure still fails the run. data/forward/f1_status.json keeps the streak so the gap stays visible."""
+    st = os.path.join(OUT, "f1_status.json")
+    try:
+        d = json.load(open(st))
+    except Exception:
+        d = {}
+    d.update(last_quota_skip=NOW.strftime("%Y-%m-%dT%H:%MZ"), skipped_runs=int(d.get("skipped_runs", 0)) + 1)
+    d.setdefault("skipping_since", NOW.strftime("%Y-%m-%d"))
+    json.dump(d, open(st, "w"), indent=1)
+    print(f"::warning::F1 skipped: FMP quota exhausted (HTTP 429 on {endpoint}); skipping since {d['skipping_since']}")
+    sys.exit(0)
 
 
 def load_keys(path, keyf):
@@ -96,3 +113,16 @@ for p in range(40):
             continue
     if min(x.get("filingDate", "9") for x in d) < CUT: break
 append(ipath, new); print(f"insider: +{len(new)} new valid purchases")
+
+try:  # a successful run closes any quota gap
+    _st = os.path.join(OUT, "f1_status.json")
+    if os.path.exists(_st):
+        _d = json.load(open(_st))
+        if _d.get("skipping_since"):
+            _d.update(last_gap=f"{_d.pop('skipping_since')}..{NOW.strftime('%Y-%m-%d')}", skipped_runs=0)
+    else:
+        _d = {}
+    _d["last_ok"] = NOW.strftime("%Y-%m-%dT%H:%MZ")
+    json.dump(_d, open(_st, "w"), indent=1)
+except Exception:
+    pass

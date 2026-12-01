@@ -71,21 +71,23 @@ TG_SEND() {
         >/dev/null 2>&1 || true
 }
 
+# 2026-11-30 noise cut: routine progress / "nothing to do" messages are recorded in a digest file that the end-of-day
+# summary reports; Telegram gets them immediately only with TELEGRAM_VERBOSE=1. Problems (aborts, crashes, IB down) and
+# buys/sells are ALWAYS sent.
+TG_ROUTINE() {
+    local kind="$1"; local title="$2"; local body="$3"
+    mkdir -p data/state 2>/dev/null || true
+    printf '%s|%s|%s|%s\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$LABEL" "$kind" \
+        "$(printf '%s' "$body" | tr '\n|' '  ' | cut -c1-300)" >> data/state/pipeline_digest.log 2>/dev/null || true
+    [ "${TELEGRAM_VERBOSE:-0}" = "1" ] && TG_SEND "ℹ️" "$title" "$body"
+    return 0
+}
+
 echo "═══════════════════════════════════════════════════════"
 echo "Starting $LABEL pipeline (event-driven scan→trade)"
 echo "═══════════════════════════════════════════════════════"
 
-# Notify Telegram pipeline START — gives the user visibility into what's
-# happening before the 50min scan completes, instead of silence followed by
-# either a buy or "no candidates passed" with no context.
-if [ -n "${TRADE_TELEGRAM_TOKEN:-}" ] && [ -n "${TRADE_TELEGRAM_CHAT_ID:-}" ]; then
-    curl -fsS -X POST \
-        "https://api.telegram.org/bot${TRADE_TELEGRAM_TOKEN}/sendMessage" \
-        -d "chat_id=${TRADE_TELEGRAM_CHAT_ID}" \
-        -d "parse_mode=HTML" \
-        --data-urlencode "$(printf 'text=🔍 <b>Pipeline started</b> (%s)\nWaiting for fresh scan from GH Actions...' "$LABEL")" \
-        >/dev/null 2>&1 || true
-fi
+TG_ROUTINE "started" "Pipeline started" "$LABEL: waiting for a fresh scan"
 
 # ─── Pre-flight capacity check (2026-07-23, task #143 — MODE UPDATE 2026-08-08) ──
 # Sets PIPELINE_MODE to TRADE_ENABLED or SCAN_ONLY.
@@ -115,10 +117,7 @@ case "$PREFLIGHT_OUT" in
         echo "Pipeline mode: SCAN_ONLY — $REASON"
         echo "  → GH Actions scan will run for ML data collection"
         echo "  → auto-trade will be skipped at end"
-        TG_SEND "🔬" "Pipeline SCAN_ONLY mode" "Reason: <code>${REASON}</code>
-Scan + outcomes recording continue (ML feedback loop).
-Auto-trade skipped — no capacity.
-Kill: <code>TRADE_SKIP_WHEN_FULL=0</code>"
+        TG_ROUTINE "scan_only" "Pipeline SCAN_ONLY mode" "Reason: ${REASON}"
         # Do NOT exit — continue below to trigger scan + record outcomes
         ;;
     IB_UNAVAILABLE:*)
@@ -388,14 +387,7 @@ if [ "$SCAN_REGIME" = "unknown" ] && [ "$SCAN_TOP" = "?" ] && [ -n "${TRADE_TELE
         -d "parse_mode=HTML" >/dev/null 2>&1 || true
 fi
 rm -f "$_SCAN_REGIME_ERR" "$_SCAN_TOP_ERR"
-if [ -n "${TRADE_TELEGRAM_TOKEN:-}" ] && [ -n "${TRADE_TELEGRAM_CHAT_ID:-}" ]; then
-    curl -fsS -X POST \
-        "https://api.telegram.org/bot${TRADE_TELEGRAM_TOKEN}/sendMessage" \
-        -d "chat_id=${TRADE_TELEGRAM_CHAT_ID}" \
-        -d "parse_mode=HTML" \
-        --data-urlencode "$(printf 'text=📊 <b>Scan landed</b>\nRegime: %s\n%s\nEvaluating candidates...' "$SCAN_REGIME" "$SCAN_TOP")" \
-        >/dev/null 2>&1 || true
-fi
+TG_ROUTINE "landed" "Scan landed" "Regime: $SCAN_REGIME $SCAN_TOP"
 
 # ── PRE-FLIGHT IB CONNECTIVITY CHECK (added 2026-05-05) ──
 # healthcheck.timer runs every 15 min; if the IB session dies between its
@@ -476,8 +468,7 @@ except Exception:
     MAX_OPEN=${TRADE_MAX_OPEN_POSITIONS:-2}
     if [ "$OPEN_COUNT" -ge "$MAX_OPEN" ] 2>/dev/null; then
         echo "Pre-eval: already at $OPEN_COUNT/$MAX_OPEN open — skipping trade evaluator (would reject all)"
-        TG_SEND "⏭" "Scan+record OK, trade skipped ($OPEN_COUNT/$MAX_OPEN full)" "Scan ran, outcomes recorded (ML feedback intact).
-Trade eval skipped — no free slot until a position closes."
+        TG_ROUTINE "full" "Scan+record OK, trade skipped" "$OPEN_COUNT/$MAX_OPEN positions full"
         CAPACITY_SKIP=1
     fi
 fi
@@ -565,7 +556,7 @@ if grep -qE "stale data|No scan results available|FATAL|Failed to connect to IBK
                 # Retry was clean — fall through to the elif paths below
                 if grep -q "No candidates passed filters" "$TRADE_OUT"; then
                     FILTER_SUMMARY=$(grep -E "filter dropped|No stocks pass|Smart filter|MARKET REGIME BLOCK" "$TRADE_OUT" | tail -8 | sed 's/^.*\] //g' || true)
-                    TG_SEND "⏭" "Scan: 0 candidates (after retry)" "<pre>${FILTER_SUMMARY:-Filter chain produced 0}</pre>"
+                    TG_ROUTINE "no_candidates" "Scan: 0 candidates (after retry)" "${FILTER_SUMMARY:-Filter chain produced 0}"
                 fi
                 rm -f "$TRADE_OUT"
                 TRADE_DUR=$(( $(date +%s) - TRADE_T0 ))
@@ -588,7 +579,7 @@ elif grep -q "No candidates passed filters" "$TRADE_OUT"; then
     # Capture the filter-stage breakdown that order_manager logs.
     # Pull the LAST line of each "filter dropped N stocks" + the regime line.
     FILTER_SUMMARY=$(grep -E "filter dropped|No stocks pass|Smart filter|MARKET REGIME BLOCK" "$TRADE_OUT" | tail -8 | sed 's/^.*\] //g' || true)
-    TG_SEND "⏭" "Scan: 0 candidates after filters" "<pre>${FILTER_SUMMARY:-Filter chain produced 0}</pre>"
+    TG_ROUTINE "no_candidates" "Scan: 0 candidates after filters" "${FILTER_SUMMARY:-Filter chain produced 0}"
 
 # Path 3: candidates entered execution but all rejected by risk gates
 elif grep -qE "core\.trading\.order_manager: SKIP " "$TRADE_OUT" && \
@@ -598,7 +589,7 @@ elif grep -qE "core\.trading\.order_manager: SKIP " "$TRADE_OUT" && \
         | head -5 \
         | sed -E 's/^.*SKIP /SKIP /' \
         | sed 's/SKIP \([A-Z]*\): /\1: /' || true)
-    TG_SEND "⏭" "Scan: 0 buys (all rejected by risk gates)" "<pre>${SKIP_REASONS:-(no detail)}</pre>"
+    TG_ROUTINE "no_buys" "Scan: 0 buys (all rejected by risk gates)" "${SKIP_REASONS:-(no detail)}"
 fi
 rm -f "$TRADE_OUT"
 TRADE_DUR=$(( $(date +%s) - TRADE_T0 ))

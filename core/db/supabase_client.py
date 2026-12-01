@@ -45,6 +45,10 @@ def get_supabase_client():
     The client is cached after the first successful creation.
     """
     global _CLIENT_CACHE, _INIT_ATTEMPTED
+    # 2026-12-01: hard off switch for local/test runs. Overriding SUPABASE_URL was NOT enough — secrets.toml takes
+    # precedence — so local verification scans wrote into the production tables.
+    if os.getenv("STOCKSCOUT_NO_SUPABASE", "0") == "1":
+        return None
     if _CLIENT_CACHE is not None:
         return _CLIENT_CACHE
 

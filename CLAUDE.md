@@ -190,6 +190,12 @@ Local `.env` has all 10 provider keys (FMP, POLYGON, FINNHUB, TIINGO, ALPHA_VANT
 - **Next step**: Run first LIVE trade from Mac → then move to VPS for 24/7 operation
 - **Scan loading**: order_manager auto-picks the most recent scan file (GH Actions parquet or Streamlit JSON) by modification time
 
+### Data providers + notifications (2026-12-01)
+- **FMP is reserved for the F1 collector** (plan limit exhausted since 2026-11-13; no further spend until there is evidence of an edge). Scans: universe from the yfinance screener, fundamentals Finnhub + yfinance, ETF/VIX from yfinance; alpha/eodhd/simfin fundamentals off (`FUND_DISABLED_DEFAULT`). VPS quotes: Finnhub (`LIVE_QUOTE_FMP=1` to add FMP). CoreTrend: FMP then yfinance.
+- **Local test runs MUST set `STOCKSCOUT_NO_SUPABASE=1`** — overriding SUPABASE_URL is not enough (secrets.toml wins).
+- Telegram: routine pipeline messages are digested into the end-of-day summary; `TELEGRAM_VERBOSE=1` restores per-step messages.
+- Provider health: `python -m scripts.provider_benchmark`; FMP usage: `python -m scripts.fmp_usage_report`.
+
 ### VPS Pipeline schedule (3x weekday, documented rationale in stockscout-pipeline.timer)
 - **13:30 UTC / 09:30 ET / 16:30 IL** — Pipeline #1 (MARKET OPEN, overnight news reactions)
 - **15:00 UTC / 11:00 ET / 18:00 IL** — Pipeline #2 (OPENING RANGE BREAKOUT, highest-edge swing window)

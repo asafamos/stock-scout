@@ -361,7 +361,45 @@ def build_summary(for_date: str = None) -> str:
                     "  <i>Slippage &gt;0.5% sustained — consider LIMIT orders on $50+ stocks.</i>"
                 )
 
+    lines.extend(operations_digest(for_date))
     return "\n".join(lines)
+
+
+def operations_digest(for_date: str, digest_path: Path = None, f1_path: Path = None) -> list:
+    """Today's pipeline activity (the routine messages that are no longer pushed one by one) + known data gaps."""
+    digest_path = digest_path or (ROOT / "data" / "state" / "pipeline_digest.log")
+    f1_path = f1_path or (ROOT / "data" / "forward" / "f1_status.json")
+    out: list = []
+    kinds: dict = {}
+    last_reason = ""
+    try:
+        for line in digest_path.read_text().splitlines()[-400:]:
+            parts = line.split("|", 3)
+            if len(parts) < 4 or not parts[0].startswith(for_date):
+                continue
+            kinds[parts[2]] = kinds.get(parts[2], 0) + 1
+            if parts[2] in ("no_candidates", "no_buys", "full", "scan_only"):
+                last_reason = parts[3]
+    except OSError:
+        pass
+    if kinds:
+        outcome = ", ".join(f"{label} {kinds[k]}" for k, label in (
+            ("no_candidates", "no candidates"), ("no_buys", "no buys"), ("full", "positions full"),
+            ("scan_only", "no capacity")) if kinds.get(k))
+        out.append(f"\n<b>🛠 Pipelines today:</b> {kinds.get('started', 0)} started, {kinds.get('landed', 0)} scans landed"
+                   + (f" ({outcome})" if outcome else ""))
+        if last_reason:
+            safe = last_reason[:220].replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
+            out.append(f"  Last reason: <code>{safe}</code>")
+    else:
+        out.append("\n<b>🛠 Pipelines today:</b> none recorded")
+    try:
+        f1 = json.loads(f1_path.read_text())
+        if f1.get("skipping_since"):
+            out.append(f"  F1 data collection paused since {f1['skipping_since']} (FMP quota)")
+    except (OSError, ValueError):
+        pass
+    return out
 
 
 if __name__ == "__main__":

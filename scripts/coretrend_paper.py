@@ -126,13 +126,21 @@ def build_track(qqq, ief, spy, inception: date = INCEPTION, start_nav: float = S
             "spy_ret_pct": spy_ret, "holding_now": curve[-1][2] if curve else hold, "days": len(curve)}
 
 
+def _execution_note() -> str:
+    """Tell the owner whether this decision will be traded (2026-12-01: the alert said "Paper only" while live)."""
+    if os.getenv("TRADE_CORETREND", "0") == "1" and not (ROOT / "data" / "state" / "coretrend_disabled.json").exists():
+        return ("  LIVE: the bot executes this at the next session 09:45 ET (sell first, buy after settlement). "
+                "To stop it, create data/state/coretrend_disabled.json on the VPS before then.")
+    return "  Paper only — no orders are placed."
+
+
 def message(t: dict, last_day_alert: bool) -> str:
     head = "📆 <b>CoreTrend month-end decision</b>" if last_day_alert else "🧭 <b>CoreTrend (paper)</b>"
     lines = [head,
              f"  Signal {t['state']} → hold <b>{t['target']}</b>   (QQQ ${t['qqq_close']:.2f} vs 10m SMA ${t['sma10m']:.2f}, {t['gap_pct']:+.1f}%)",
              f"  Paper NAV since {INCEPTION}: ${t['paper_nav']:,.2f} ({t['paper_ret_pct']:+.1f}%)"
              + (f" vs SPY {t['spy_ret_pct']:+.1f}%" if t.get("spy_ret_pct") is not None else ""),
-             "  Paper only — no orders are placed. Evidence is moderate (20 strategies tried, QQQ = mega-cap growth bet)."]
+             _execution_note() + " Evidence is moderate (20 strategies tried, QQQ = mega-cap growth bet)."]
     return "\n".join(lines)
 
 

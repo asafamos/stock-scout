@@ -82,7 +82,8 @@ jobs:
       cancel-in-progress: true
     env:
       PYTHONPATH: ${{ github.workspace }}
-      FMP_API_KEY: ${{ secrets.FMP_API_KEY }}
+      # FMP is RESERVED for the F1 collector (forward_collect.yml), its only consumer without a substitute (2026-11-30):
+      # scans run on yfinance/Finnhub; ~500 rejected FMP calls per scan ate the rolling quota as soon as it freed up.
       POLYGON_API_KEY: ${{ secrets.POLYGON_API_KEY }}
       FINNHUB_API_KEY: ${{ secrets.FINNHUB_API_KEY }}
       ALPHA_VANTAGE_API_KEY: ${{ secrets.ALPHA_VANTAGE_API_KEY }}
@@ -127,9 +128,6 @@ jobs:
       - name: Verify API keys are set
         if: steps.market_check.outputs.market_closed != 'true'
         run: |
-          if [ -z "$FMP_API_KEY" ]; then
-            echo "⚠️ Warning: FMP_API_KEY not set"
-          fi
           if [ -z "$POLYGON_API_KEY" ]; then
             echo "⚠️ Warning: POLYGON_API_KEY not set"
           fi

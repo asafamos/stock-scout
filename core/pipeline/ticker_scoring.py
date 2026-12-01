@@ -317,6 +317,11 @@ def _process_single_ticker(
 # Parallel scoring orchestration
 # ---------------------------------------------------------------------------
 
+# Tickers dropped because a scoring batch hit its time limit (process-wide); written to the scan metadata so the
+# integrity guard can tell a TRUNCATED scan from a quiet market day with few survivors.
+SCORING_SKIPPED = [0]
+
+
 def _step_compute_scores_with_unified_logic(
     data_map: Dict[str, pd.DataFrame],
     config: Dict[str, Any],
@@ -351,6 +356,7 @@ def _step_compute_scores_with_unified_logic(
                         logger.warning(f"Ticker {tkr} failed in parallel scoring: {exc}")
             except FuturesTimeoutError:
                 pending = [future_map[f] for f in future_map if not f.done()]
+                SCORING_SKIPPED[0] += len(pending)
                 logger.warning(f"Ticker scoring batch timed out after 120s. Skipping pending tickers: {pending}")
         # Free memory between batches
         gc.collect()

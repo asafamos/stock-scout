@@ -71,11 +71,14 @@ def evaluate(df: pd.DataFrame, vix_real=None, now=None, scan_date=None) -> dict:
 
 
 def _vix_real():
-    key = os.getenv("FMP_API_KEY")
-    if not key: return None
+    """Latest real ^VIX close from yfinance (FMP is reserved for the F1 collector since 2026-11-30)."""
     try:
-        with urllib.request.urlopen(f"https://financialmodelingprep.com/stable/quote?symbol=%5EVIX&apikey={key}", timeout=20) as r: return float(json.loads(r.read())[0]["price"])
-    except Exception: return None
+        import yfinance as yf
+
+        ser = yf.download("^VIX", period="7d", progress=False, auto_adjust=False)["Close"].squeeze().dropna()
+        return float(ser.iloc[-1])
+    except Exception:
+        return None
 
 
 def _telegram(text):

@@ -44,13 +44,47 @@ REQUIRED_COLS = [
     "Target_Price",
 ]
 
-MIN_ROWS = 30           # Below this → scan likely truncated mid-run
+MIN_ROWS = 30           # Below this → suspicious; judged by coverage (see _row_count_verdict)
+MIN_ROWS_QUIET = 5      # With full coverage, fewer survivors than this is still treated as broken
+MIN_UNIVERSE = 1500     # Fewer scanned names → universe collapsed (e.g. the ~500-name S&P fallback of 2026-11-13..17)
+MAX_SKIPPED_FRAC = 0.05  # More than 5 % of the universe dropped by scoring timeouts → truncated
 MAX_ROWS = 5000         # Above this → universe filter broken
 SCORE_MIN = 0.0
 SCORE_MAX = 100.0
 REGIME_MISSING_MAX_FRAC = 0.50  # >50% of rows with no regime → broadcast broken
 PRICE_COLS = ("RS_63d", "Close")  # price-derived columns; both must be populated
 PRICE_NAN_MAX_FRAC = 0.30        # healthy max 0.18 over 49 scans; degraded 0.22/0.49/0.96/1.0
+
+
+def _scan_meta() -> dict:
+    try:
+        d = json.loads(JSON_META.read_text())
+        return d if isinstance(d, dict) else {}
+    except (OSError, ValueError):
+        return {}
+
+
+def _row_count_verdict(n: int, meta: dict) -> Tuple[List[str], List[str]]:
+    """(errors, warnings) for the survivor count. 2026-11-30: a full 2,000-name scan on a half-day ended with 29
+    survivors and was rejected as "truncated" (30 floor), while the real truncation signals are the size of the
+    universe actually scanned and the tickers dropped by scoring timeouts."""
+    errors: List[str] = []
+    warnings: List[str] = []
+    universe = meta.get("universe_count")
+    skipped = meta.get("scoring_skipped") or 0
+    if isinstance(universe, (int, float)) and universe:
+        if universe < MIN_UNIVERSE:
+            errors.append(f"Universe collapsed: only {int(universe)} names scanned (< {MIN_UNIVERSE})")
+        if skipped > universe * MAX_SKIPPED_FRAC:
+            errors.append(f"Truncated: {int(skipped)} of {int(universe)} tickers dropped by scoring timeouts")
+        if n < MIN_ROWS:
+            if n < MIN_ROWS_QUIET:
+                errors.append(f"Only {n} rows (< {MIN_ROWS_QUIET}) despite full coverage — pipeline likely broken")
+            elif not errors:
+                warnings.append(f"Few survivors: {n} rows from {int(universe)} names (full coverage — quiet market day)")
+    elif n < MIN_ROWS:
+        errors.append(f"Only {n} rows (< {MIN_ROWS} expected) and no coverage metadata — scan likely truncated")
+    return errors, warnings
 
 
 def check_parquet() -> Tuple[List[str], List[str]]:
@@ -76,8 +110,9 @@ def check_parquet() -> Tuple[List[str], List[str]]:
     if n == 0:
         errors.append("Parquet has 0 rows")
         return errors, warnings
-    if n < MIN_ROWS:
-        errors.append(f"Only {n} rows (< {MIN_ROWS} expected) — scan likely truncated")
+    _e, _w = _row_count_verdict(n, _scan_meta())
+    errors.extend(_e)
+    warnings.extend(_w)
     if n > MAX_ROWS:
         warnings.append(f"{n} rows (> {MAX_ROWS}) — universe filter may be broken")
 

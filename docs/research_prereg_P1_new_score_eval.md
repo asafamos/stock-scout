@@ -54,3 +54,15 @@ Recorded at the owner's request ("yes", 2026-10-29) so that what to do with the 
 
 Until a verdict: the legacy channel stays running and untouched (owner instruction: the channel is not to be stopped; gates stay frozen, no-flipflop). The live ledger is NOT the evidence for this decision — with 3 slots, a $150 minimum notional and ~$46 free cash it produces too few trades; P1 (candidate-level) and the shadow arms are.
 
+## Addendum A2 (2026-12-01) — disclosed data-source changes in the scan, written before any P1 outcome was looked at
+
+The scans that produce P1 observations changed during the collection window. Nothing in the P1 tests, thresholds or
+stopping rule is changed; the periods must be reported separately in the final look (and a sensitivity run without the
+affected dates), because the changes can move the Score distribution:
+
+| scan dates | what was different |
+|---|---|
+| 2026-11-13 18:30 UTC → 2026-11-17 | FMP quota exhausted: universe fell to the ~500-name S&P list, few rows, several scans rejected |
+| 2026-11-18 onward | universe from the yfinance screener (~2,000 names by market cap) instead of the FMP screener; fundamentals from Finnhub + yfinance only (alpha/eodhd/simfin off); Finnhub ROE/margin/growth converted from percent to decimal (before, the two-source mean mixed units); ETF/^VIX series from yfinance |
+| 2026-12-01 onward | FMP removed from scans altogether (no change in values: every FMP call was already being rejected) |
+

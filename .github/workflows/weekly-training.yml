@@ -27,7 +27,6 @@ jobs:
       # REQUIRED: Polygon API key for historical data
       POLYGON_API_KEY: ${{ secrets.POLYGON_API_KEY }}
       # Optional: Additional providers for fallback/enrichment
-      FMP_API_KEY: ${{ secrets.FMP_API_KEY }}
       FINNHUB_API_KEY: ${{ secrets.FINNHUB_API_KEY }}
       ALPHA_VANTAGE_API_KEY: ${{ secrets.ALPHA_VANTAGE_API_KEY }}
       TIINGO_API_KEY: ${{ secrets.TIINGO_API_KEY }}
@@ -86,7 +85,6 @@ jobs:
         run: |
           echo "=== API Keys Status ==="
           echo "POLYGON_API_KEY: ${POLYGON_API_KEY:+SET (${#POLYGON_API_KEY} chars)}${POLYGON_API_KEY:-NOT SET}"
-          echo "FMP_API_KEY: ${FMP_API_KEY:+SET}${FMP_API_KEY:-NOT SET}"
           echo "FINNHUB_API_KEY: ${FINNHUB_API_KEY:+SET}${FINNHUB_API_KEY:-NOT SET}"
           echo "ALPHA_VANTAGE_API_KEY: ${ALPHA_VANTAGE_API_KEY:+SET}${ALPHA_VANTAGE_API_KEY:-NOT SET}"
           echo "TIINGO_API_KEY: ${TIINGO_API_KEY:+SET}${TIINGO_API_KEY:-NOT SET}"

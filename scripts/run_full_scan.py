@@ -23,6 +23,15 @@ from core.config import get_config
 from core.data_sources_v2 import clear_cache, reset_disabled_providers
 
 
+def _scoring_skipped() -> int:
+    try:
+        from core.pipeline.ticker_scoring import SCORING_SKIPPED
+
+        return SCORING_SKIPPED[0]
+    except Exception:
+        return 0
+
+
 def quality_label(score: float) -> str:
     try:
         s = float(score)
@@ -237,6 +246,8 @@ def main():
         "beta_filter_enabled": bool(cfg.get("beta_filter_enabled", False)),
         "fundamental_enabled": bool(cfg.get("fundamental_enabled", True)),
         "runtime_seconds": round(time.perf_counter() - t0, 2),
+        # tickers dropped by scoring-batch time limits — the integrity guard uses this to detect truncated scans
+        "scoring_skipped": int(_scoring_skipped()),
     }
 
     # Convert non-serializable object columns to strings before saving
@@ -261,8 +272,9 @@ def main():
     except Exception as e:
         print(json.dumps({"warning": f"save_failed: {e}"}))
 
-    # Send Telegram notification when scan completes
-    if results is not None and not results.empty:
+    # Routine "scan complete" Telegram only on request (2026-11-30 noise cut): the VPS pipeline records each scan in its
+    # daily digest and the end-of-day summary reports it.
+    if results is not None and not results.empty and os.getenv("TELEGRAM_VERBOSE", "0") == "1":
         try:
             from core.trading.notifications import _send
             score_col = "FinalScore_20d" if "FinalScore_20d" in results.columns else "Score"

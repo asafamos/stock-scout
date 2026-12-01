@@ -1,8 +1,10 @@
 import pandas as pd
+import pytest
 
 from core.pipeline_runner import run_scan_smoke
 
 
+@pytest.mark.timeout(420)  # real network smoke scan; ~115 s normally, the global 120 s limit made it flaky
 def test_wrapper_schema_is_named_dict():
     out = run_scan_smoke()
     assert isinstance(out, dict)

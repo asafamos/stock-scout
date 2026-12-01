@@ -691,11 +691,12 @@ def get_fundamentals_safe(ticker: str) -> Optional[Dict]:
 
     # Key resolution
     FMP_KEY_RUNTIME = os.getenv("FMP_API_KEY") or os.getenv("FMP_KEY") or get_secret("FMP_API_KEY", "")
+    cache_key = f"fund_safe_{tkr}"
     if not (FMP_KEY_RUNTIME or FMP_API_KEY):
-        return None
+        # No FMP key is the normal case for scans since 2026-11-30 (FMP is reserved for F1)
+        return _get_from_cache(cache_key) or _fundamentals_safe_fallback(tkr, cache_key)
 
     # Cache
-    cache_key = f"fund_safe_{tkr}"
     cached = _get_from_cache(cache_key)
     if cached:
         return cached

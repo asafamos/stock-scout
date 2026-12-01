@@ -47,6 +47,9 @@ def _get_json(url: str, timeout: float = 6.0):
 
 
 def _fmp(ticker: str) -> Optional[float]:
+    # Off by default (2026-11-30): FMP is reserved for the F1 collector. LIVE_QUOTE_FMP=1 re-enables the second source.
+    if os.getenv("LIVE_QUOTE_FMP", "0") != "1":
+        return None
     key = os.getenv("FMP_API_KEY")
     if not key:
         return None
