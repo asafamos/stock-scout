@@ -60,3 +60,10 @@ The scheduled first batch (Fri 2026-10-30, 14:20 Israel) stalled on a tool-permi
 
 ## Addendum A4 (2026-11-06) — batches missed 10-30 and 11-02…11-06; nothing scored so far
 All scheduled sessions stalled on tool-permission prompts from 2026-10-30; no batch was scored or committed for any entry date up to and including 2026-11-06 (watchdog alerts confirm). The 2026-11-06 collection finished at 14:31 UTC (it took >3 h because of network errors/timeouts), one minute after the 09:30 ET entry open, so the helper's rule applies and those events are NOT scored and NOT part of the study (the file `2026-11-06_events.json` stays unscored; no text was read, no return looked at). The window start is now 2026-11-06 11:03 UTC (state.json written by the collector); the next batch (entry Mon 2026-11-09) covers filings accepted after that instant up to Mon 08:20 ET. All exclusions are by clock, never by outcome. Consequence for the stopping rule: with ~10 entry dates left in this earnings season the ≥30-date condition cannot be met before the next season (late Jan–Feb 2027); the single look stays at ≥1,000 resolved events over ≥30 entry dates, whenever that happens.
+
+## Closing addendum (2026-12-02) — study CLOSED by owner decision
+
+The study is stopped before its stopping rule (>= 1,000 resolved events over >= 30 entry dates). **No verdict is claimed**: no batch was ever scored, so no outcome exists and none was looked at.
+
+Reasons: every scheduled batch between 2026-10-30 and 2026-11-06 was missed (unattended-session permission stalls, one collection that finished after the open), the study was paused on 2026-11-06, and its data path depends on FMP, whose plan limits now block it; the owner decided (2026-12-01/02) to spend no further money or maintenance on new studies until the main test (P1) gives an answer. Collected files are kept. Restarting requires a new pre-registration.
+
