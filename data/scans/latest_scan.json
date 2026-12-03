@@ -1,6 +1,6 @@
 {
-  "timestamp": "2026-12-02T18:55:48.540952Z",
-  "universe_size": 199,
+  "timestamp": "2026-12-03T14:47:00.735869Z",
+  "universe_size": 133,
   "universe_name": "default",
   "config_version": "unknown",
   "lookback_days": 250,
@@ -199,12 +199,12 @@
     "SignalStrength"
   ],
   "scan_type": "auto_github_actions",
-  "universe_count": 1998,
+  "universe_count": 1997,
   "provider": "Unknown",
-  "results_count": 199,
+  "results_count": 133,
   "batches_ok": 10,
   "beta_filter_enabled": true,
   "fundamental_enabled": true,
-  "runtime_seconds": 1442.05,
+  "runtime_seconds": 769.07,
   "scoring_skipped": 0
 }
