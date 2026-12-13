@@ -133,7 +133,7 @@ class PositionTracker:
         except json.JSONDecodeError as e:
             logger.error(
                 "CORRUPTED open_positions.json (%s) — returning [] as fallback. "
-                "Check disk integrity + restore from state-backup branch if needed.",
+                "Check disk integrity + restore from the nightly state snapshot if needed.",
                 e,
             )
             return []

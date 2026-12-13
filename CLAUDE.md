@@ -11,7 +11,7 @@ AI-powered stock recommendation system that scans 3,000+ US stocks using technic
 - **GitHub**: https://github.com/asafamos/stock-scout
 
 ## Auto-Trading (IBKR) - Setup Complete as of April 12, 2026
-- **Account**: U25201431 (Interactive Brokers)
+- **Account**: Interactive Brokers, live (account number deliberately not written here: this repository is public)
 - **Balance**: ~$977.50 (initial deposit)
 - **IB Gateway**: 10.37 on Mac (VPS Docker container upgraded to 10.52.1c on 2026-11-08; 2FA push needs a manual OK click on "IB Key" in the device dialog, see docs/checkpoints_tracker.md), configured with IB API, port 7496 (live)
 - **ib_insync**: Installed locally (not in requirements.txt to avoid breaking Streamlit Cloud)
