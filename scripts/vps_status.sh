@@ -15,6 +15,8 @@ B=$(ls -1 /home/stockscout/backups/state_*.tgz 2>/dev/null | sort | tail -1)
 if [ -z "$B" ]; then echo "PROBLEM: no state snapshot"; else
   echo "last state snapshot: $(( ($(date +%s) - $(stat -c %Y "$B")) / 3600 ))h ago (runs weekdays 23:00 UTC; >80h is a problem)"; fi
 
+echo "off-server backup: $(cat /home/stockscout/backups/offsite_ok 2>/dev/null || echo never)"
+
 echo "## repo"
 $G fetch -q origin main </dev/null 2>/dev/null
 [ -d .git/rebase-merge ] && echo "PROBLEM: rebase stuck"

@@ -52,6 +52,47 @@ def test_keeps_only_the_newest(tmp_path):
     assert len(list(dest.glob("state_*.tgz"))) == 2
 
 
-def test_script_never_touches_git():
-    code = [ln for ln in SCRIPT.read_text().splitlines() if not ln.lstrip().startswith("#")]
-    assert not any("git " in ln for ln in code)
+def _git(*args):
+    return subprocess.run(["git", *map(str, args)], check=True, capture_output=True, text=True).stdout
+
+
+def test_offsite_push_keeps_history_and_leaves_the_checkout_alone(tmp_path, monkeypatch):
+    remote = tmp_path / "private.git"
+    _git("init", "-q", "--bare", "-b", "main", remote)
+    repo = _repo(tmp_path)
+    _git("init", "-q", "-b", "main", repo)
+    (repo / "code.py").write_text("x\n")
+    _git("-C", repo, "add", "code.py")  # something staged in the trading checkout
+    before = _git("-C", repo, "status", "--porcelain")
+    monkeypatch.setenv("STOCKSCOUT_BACKUP_REMOTE", str(remote))
+
+    assert _run(repo, tmp_path / "b").returncode == 0
+    ledger = repo / "data" / "trades" / "executions.jsonl"
+    ledger.write_text(ledger.read_text() + '{"ticker": "BBB"}\n')
+    time.sleep(1.1)
+    run = _run(repo, tmp_path / "b")
+    assert run.returncode == 0, run.stderr
+
+    assert len(_git("-C", remote, "log", "--oneline", "main").splitlines()) == 2
+    assert "BBB" in _git("-C", remote, "show", "main:trades/executions.jsonl")
+    [snap] = [b for b in _git("-C", remote, "branch", "--format=%(refname:short)").split() if b != "main"]
+    assert snap.startswith("snapshot-") and len(_git("-C", remote, "log", "--oneline", snap).splitlines()) == 1
+    assert (tmp_path / "b" / "offsite_ok").exists()
+    assert _git("-C", repo, "status", "--porcelain").replace("?? data/\n", "") == before.replace("?? data/\n", "")
+
+    # a truncated ledger must not overwrite the good copy
+    ledger.write_text('{"ticker": "AAA"}\n')
+    time.sleep(1.1)
+    run = _run(repo, tmp_path / "b")
+    assert run.returncode != 0 and "shrank" in run.stderr
+    assert "BBB" in _git("-C", remote, "show", "main:trades/executions.jsonl")
+
+
+def test_refuses_the_code_repository_as_destination(tmp_path, monkeypatch):
+    repo = _repo(tmp_path)
+    _git("init", "-q", repo)
+    _git("-C", repo, "remote", "add", "origin", tmp_path / "code.git")
+    monkeypatch.setenv("STOCKSCOUT_BACKUP_REMOTE", str(tmp_path / "code.git"))
+    run = _run(repo, tmp_path / "b")
+    assert run.returncode != 0 and "code repository" in run.stderr
+    assert list((tmp_path / "b").glob("state_*.tgz"))  # the local snapshot is still made
