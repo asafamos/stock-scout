@@ -417,7 +417,7 @@ if ! timeout 5 nc -z 127.0.0.1 7496 2>/dev/null; then
     docker restart ibgateway >/dev/null 2>&1 || true
     sleep 45
     if ! timeout 5 nc -z 127.0.0.1 7496 2>/dev/null; then
-        TG_SEND "🚨" "PIPELINE ABORTED — IB unreachable" "Port 7496 still down after auto-restart. Manual: VNC (now private): run <code>ssh -L 5800:localhost:5800 root@87.99.142.12</code> then open http://localhost:5800/vnc.html"
+        TG_SEND "🚨" "PIPELINE ABORTED — IB unreachable" "Port 7496 still down after auto-restart. Send <b>/login</b> to this bot and approve on IBKR Mobile. Fallback VNC: <code>ssh -L 5800:localhost:5800 root@87.99.142.12</code> then http://localhost:5800/vnc.html"
         echo "FATAL: IB port still down after restart — aborting"
         exit 6
     fi

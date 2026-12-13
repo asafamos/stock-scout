@@ -121,14 +121,13 @@ fi
 if [ "$DOW" -eq 7 ] && [ "$HOUR" -eq 15 ]; then
     send_alert "$(echo -e '\xF0\x9F\x94\x91') <b>Weekly IB Key Reminder</b>
 
-IB Gateway needs re-authentication before market opens Monday.
+IB Gateway may need re-authentication before market opens Monday.
+Send <b>status</b> to this bot. If IB is not connected:
+1. Send <b>/login</b>
+2. Approve the push on IBKR Mobile (IB Key)
+3. Send <b>status</b> again after ~60s
 
-1. Open: http://localhost:5800/vnc.html (first: ssh -L 5800:localhost:5800 root@87.99.142.12)
-2. Click Connect
-3. Select IB Key in 2FA dialog
-4. Approve on IBKR Mobile app
-
-Takes 10 seconds!"
+No push? Fallback: http://localhost:5800/vnc.html (first: ssh -L 5800:localhost:5800 root@87.99.142.12)"
 fi
 
 # Off-hours: minimal check — Docker container alive + DEEP handshake.
@@ -214,7 +213,8 @@ Handshake still fails (${OFFHOURS_API}).
 
 <b>ACTION REQUIRED:</b>
 1. Open IBKR Mobile → approve pending 2FA push, OR
-2. VNC: http://localhost:5800/vnc.html (first: ssh -L 5800:localhost:5800 root@87.99.142.12)
+2. Send <b>/login</b> to this bot for a fresh push
+3. Fallback: http://localhost:5800/vnc.html (first: ssh -L 5800:localhost:5800 root@87.99.142.12)
    - File → Close, re-login (ensure Read-Only NOT checked)
 3. Counter auto-resets after 4h idle
 
@@ -261,7 +261,7 @@ Container is up but the IBKR session expired (weekly maintenance window).
 Auto-restarting now — you should see a fresh 2FA push on IBKR Mobile.
 Approve it to re-authenticate.
 
-VNC if needed: http://localhost:5800/vnc.html (first: ssh -L 5800:localhost:5800 root@87.99.142.12)" \
+No push? Send <b>/login</b> to this bot. Fallback: http://localhost:5800/vnc.html (first: ssh -L 5800:localhost:5800 root@87.99.142.12)" \
                 ${DEDUP_SEC}
             docker restart ibgateway >/dev/null 2>&1
             sleep 45
@@ -287,10 +287,9 @@ handshake still failing after auto-restart (${OFFHOURS_API2}).
 3. Tap Approve with Face ID / IB Key
 
 <b>If no push waiting:</b>
-ssh root@87.99.142.12 'docker restart ibgateway'
-(triggers fresh push)
+Send <b>/login</b> to this bot (triggers a fresh push)
 
-<b>Manual via browser:</b>
+<b>Fallback via browser:</b>
 http://localhost:5800/vnc.html (first: ssh -L 5800:localhost:5800 root@87.99.142.12)" \
                     ${DEDUP_SEC}
                 OFF_HOURS_ISSUES=$((OFF_HOURS_ISSUES + 1))
@@ -349,7 +348,7 @@ fi
 if ! nc -z 127.0.0.1 ${IB_PORT} 2>/dev/null; then
     send_alert_dedup "port_down" "$(echo -e '\xe2\x9a\xa0\xef\xb8\x8f') IB Gateway port ${IB_PORT} not responding — may need 2FA approval
 
-Open: http://localhost:5800/vnc.html (first: ssh -L 5800:localhost:5800 root@87.99.142.12)"
+Send <b>/login</b> to this bot and approve on IBKR Mobile. Fallback: http://localhost:5800/vnc.html (first: ssh -L 5800:localhost:5800 root@87.99.142.12)"
     ISSUES=$((ISSUES + 1))
 else
     clear_alert_dedup "port_down"
