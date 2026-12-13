@@ -11,6 +11,10 @@ echo "failed units:";  systemctl --failed --no-legend | awk '{print "  "$2}' | g
 df -h / | awk 'NR==2{print "disk used: "$5}'
 echo "gateway started: $(docker inspect -f '{{.State.StartedAt}}' ibgateway 2>/dev/null | cut -c1-19)"
 
+B=$(ls -1 /home/stockscout/backups/state_*.tgz 2>/dev/null | sort | tail -1)
+if [ -z "$B" ]; then echo "PROBLEM: no state snapshot"; else
+  echo "last state snapshot: $(( ($(date +%s) - $(stat -c %Y "$B")) / 3600 ))h ago (runs weekdays 23:00 UTC; >80h is a problem)"; fi
+
 echo "## repo"
 $G fetch -q origin main </dev/null 2>/dev/null
 [ -d .git/rebase-merge ] && echo "PROBLEM: rebase stuck"
