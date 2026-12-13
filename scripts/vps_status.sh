@@ -23,10 +23,11 @@ echo "code differs from origin/main: $($G diff --name-only origin/main -- core s
 
 echo "## ib (read-only)"
 timeout 60 sudo -u stockscout .venv/bin/python - <<'PY' 2>&1 | grep -v -E "ib_insync|^$"
+import random
 from ib_insync import IB
 ib = IB()
 try:
-    ib.connect("127.0.0.1", 7496, clientId=91, timeout=20, readonly=True)
+    ib.connect("127.0.0.1", 7496, clientId=random.randint(200, 899), timeout=20, readonly=True)
     vals = {r.tag: r.value for r in ib.accountSummary() if r.tag in ("NetLiquidation", "TotalCashValue")}
     print("API OK | NetLiq %s | cash %s" % (vals.get("NetLiquidation"), vals.get("TotalCashValue")))
     ib.reqAllOpenOrders(); ib.sleep(2)
@@ -44,7 +45,7 @@ try:
         print("  %-5s x%-3g%s | TRAIL %s" % (s, p.position, pnl, txt))
     ib.disconnect()
 except Exception as e:
-    print("API FAIL (%s) - usually the gateway waits for 2FA: owner sends /login to the Telegram bot" % type(e).__name__)
+    print("API FAIL (%s) - run again once; if it repeats, check `docker logs ibgateway` (waiting for 2FA -> owner sends /login)" % type(e).__name__)
 PY
 
 echo "## pipeline (last 4)"; tail -4 data/state/pipeline_digest.log 2>/dev/null | cut -c1-200
