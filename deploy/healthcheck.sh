@@ -127,7 +127,7 @@ Send <b>status</b> to this bot. If IB is not connected:
 2. Approve the push on IBKR Mobile (IB Key)
 3. Send <b>status</b> again after ~60s
 
-No push? Fallback: http://localhost:5800/vnc.html (first: ssh -L 5800:localhost:5800 root@87.99.142.12)"
+No push? Fallback: http://localhost:5800/vnc.html (first: ssh -L 5800:localhost:5800 root@87.99.142.12), then select IB Key in the 2FA dialog"
 fi
 
 # Off-hours: minimal check — Docker container alive + DEEP handshake.
@@ -216,9 +216,9 @@ Handshake still fails (${OFFHOURS_API}).
 2. Send <b>/login</b> to this bot for a fresh push
 3. Fallback: http://localhost:5800/vnc.html (first: ssh -L 5800:localhost:5800 root@87.99.142.12)
    - File → Close, re-login (ensure Read-Only NOT checked)
-3. Counter auto-resets after 4h idle
+4. Counter auto-resets after 4h idle
 
-Every 15min this alert repeats until fixed." \
+This alert repeats hourly until fixed." \
                     3600  # 1h dedup on SEVERE alert
                 # Skip the restart — jump past the whole restart block
                 OFF_HOURS_ISSUES=$((OFF_HOURS_ISSUES + 1))
@@ -348,7 +348,7 @@ fi
 if ! nc -z 127.0.0.1 ${IB_PORT} 2>/dev/null; then
     send_alert_dedup "port_down" "$(echo -e '\xe2\x9a\xa0\xef\xb8\x8f') IB Gateway port ${IB_PORT} not responding — may need 2FA approval
 
-Send <b>/login</b> to this bot and approve on IBKR Mobile. Fallback: http://localhost:5800/vnc.html (first: ssh -L 5800:localhost:5800 root@87.99.142.12)"
+If a push is already waiting on IBKR Mobile, approve it. Otherwise send <b>/login</b> to this bot. Fallback: http://localhost:5800/vnc.html (first: ssh -L 5800:localhost:5800 root@87.99.142.12)"
     ISSUES=$((ISSUES + 1))
 else
     clear_alert_dedup "port_down"
@@ -370,7 +370,7 @@ else
 
 The healthcheck will NOT restart the container while 2FA is pending (each restart cancels the previous push and causes confusion). Once you approve, it recovers automatically.
 
-If no push arrived after 5 min: <code>ssh root@87.99.142.12 'docker restart ibgateway'</code> to trigger a new one." 900  # 15-min dedup
+If no push arrived after 5 min: send <b>/login</b> to this bot to trigger a new one." 900  # 15-min dedup
             ISSUES=$((ISSUES + 1))
         else
             # SELF-HEAL: session died but container is up. Most of the time a
@@ -396,7 +396,7 @@ If no push arrived after 5 min: <code>ssh root@87.99.142.12 'docker restart ibga
 
 Session may need IB Key re-approval. From phone: open IBKR Mobile and approve the pending push.
 
-If no push arrived: <code>ssh root@87.99.142.12 'docker restart ibgateway'</code> to re-trigger autologin."
+If no push arrived: send <b>/login</b> to this bot to trigger a new one."
                 fi
                 ISSUES=$((ISSUES + 1))
             fi

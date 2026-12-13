@@ -433,7 +433,7 @@ if [ "$PRE_HANDSHAKE" != "OK" ]; then
     sleep 45
     PRE_HANDSHAKE2=$(_ib_check_handshake)
     if [ "$PRE_HANDSHAKE2" != "OK" ]; then
-        TG_SEND "🚨" "PIPELINE ABORTED — IB session dead" "Handshake: ${PRE_HANDSHAKE2}. Likely needs IB Key 2FA approval. VNC (now private): run <code>ssh -L 5800:localhost:5800 root@87.99.142.12</code> then open http://localhost:5800/vnc.html"
+        TG_SEND "🚨" "PIPELINE ABORTED — IB session dead" "Handshake: ${PRE_HANDSHAKE2}. Likely needs IB Key 2FA approval: approve a waiting push, or send <b>/login</b> to this bot. Fallback VNC: run <code>ssh -L 5800:localhost:5800 root@87.99.142.12</code> then open http://localhost:5800/vnc.html"
         echo "FATAL: handshake still failing — aborting"
         exit 6
     fi
