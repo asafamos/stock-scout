@@ -1,6 +1,6 @@
 {
-  "timestamp": "2026-12-14T16:22:45.671396Z",
-  "universe_size": 105,
+  "timestamp": "2026-12-14T18:49:09.121976Z",
+  "universe_size": 116,
   "universe_name": "default",
   "config_version": "unknown",
   "lookback_days": 250,
@@ -196,16 +196,15 @@
     "Analyst_Count",
     "No_Trade_Signal",
     "Market_Caution",
-    "SignalStrength",
-    "Analyst_Penalty"
+    "SignalStrength"
   ],
   "scan_type": "auto_github_actions",
-  "universe_count": 1995,
+  "universe_count": 2000,
   "provider": "Unknown",
-  "results_count": 105,
+  "results_count": 116,
   "batches_ok": 10,
   "beta_filter_enabled": true,
   "fundamental_enabled": true,
-  "runtime_seconds": 1265.46,
+  "runtime_seconds": 1037.98,
   "scoring_skipped": 0
 }
