@@ -253,14 +253,16 @@ def check_json() -> Tuple[List[str], List[str]]:
 def notify_telegram(errors: List[str], warnings: List[str]):
     """Best-effort Telegram alert if integrity check fails. Non-blocking."""
     try:
+        import html
+
         from core.trading.notifications import _send
         msg_lines = ["⚠️ <b>SCAN INTEGRITY FAIL</b>"]
         if errors:
             msg_lines.append("\n<b>Errors:</b>")
-            msg_lines.extend(f"  • {e}" for e in errors)
+            msg_lines.extend(f"  • {html.escape(e)}" for e in errors)
         if warnings:
             msg_lines.append("\n<b>Warnings:</b>")
-            msg_lines.extend(f"  • {w}" for w in warnings)
+            msg_lines.extend(f"  • {html.escape(w)}" for w in warnings)
         msg_lines.append("\nScan was NOT pushed to origin.")
         _send("\n".join(msg_lines))
     except Exception as e:

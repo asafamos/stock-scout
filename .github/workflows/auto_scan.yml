@@ -156,6 +156,16 @@ jobs:
           restore-keys: |
             fund-cache-
 
+      # Last complete stock list: used when the Yahoo screener is rate limited (core/pipeline/universe.py).
+      - name: Restore universe cache
+        if: steps.market_check.outputs.market_closed != 'true'
+        uses: actions/cache/restore@v4
+        with:
+          path: data/cache/universe_last_good.json
+          key: universe-${{ github.run_id }}
+          restore-keys: |
+            universe-
+
       - name: Run full scan
         if: steps.market_check.outputs.market_closed != 'true'
         id: scan
@@ -174,6 +184,13 @@ jobs:
         with:
           path: data/cache/fundamentals_cache.json
           key: fund-cache-${{ github.run_id }}
+
+      - name: Save universe cache
+        if: always() && steps.market_check.outputs.market_closed != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: data/cache/universe_last_good.json
+          key: universe-${{ github.run_id }}
 
       - name: Send alert on failure
         if: failure() && env.ALERT_WEBHOOK_URL != ''

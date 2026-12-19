@@ -1,7 +1,10 @@
 """Universe construction and API preflight checks for the pipeline."""
 
+import json
 import logging
 import os
+import time
+from pathlib import Path
 from typing import List
 
 import requests
@@ -12,6 +15,32 @@ logger = logging.getLogger(__name__)
 
 # Public diagnostic: last provider used for universe construction
 LAST_UNIVERSE_PROVIDER: str = "Unknown"
+
+
+# Last complete screener answer, carried between CI runs by actions/cache (auto_scan.yml). Yahoo rate-limits the shared
+# runner IPs now and then; without it the scan drops to ~500 S&P names and the integrity check rejects it (2026-12-18).
+UNIVERSE_CACHE = Path(__file__).resolve().parents[2] / "data" / "cache" / "universe_last_good.json"
+UNIVERSE_CACHE_MAX_AGE_DAYS = 14
+SCREENER_RETRY_WAITS = (20, 60)  # seconds before the 2nd and 3rd attempt of a page
+
+
+def _save_universe(symbols: list) -> None:
+    try:
+        UNIVERSE_CACHE.parent.mkdir(parents=True, exist_ok=True)
+        UNIVERSE_CACHE.write_text(json.dumps({"saved_at": time.time(), "symbols": symbols}))
+    except OSError as e:
+        logger.warning(f"could not save the universe cache: {e}")
+
+
+def _cached_universe(limit: int) -> list:
+    """The saved screener answer, or [] when there is none or it is too old."""
+    try:
+        data = json.loads(UNIVERSE_CACHE.read_text())
+        if time.time() - float(data["saved_at"]) > UNIVERSE_CACHE_MAX_AGE_DAYS * 86400:
+            return []
+        return list(data["symbols"])[:limit]
+    except (OSError, ValueError, KeyError, TypeError):
+        return []
 
 
 def preflight_check() -> None:
@@ -56,7 +85,15 @@ def _universe_from_yfinance(limit: int, min_cap: int) -> list:
         off = 0
         want = min(limit * 2, 6000)
         while off < want:
-            r = yf.screen(q, sortField="intradaymarketcap", sortAsc=False, size=250, offset=off)
+            for wait in (*SCREENER_RETRY_WAITS, None):
+                try:
+                    r = yf.screen(q, sortField="intradaymarketcap", sortAsc=False, size=250, offset=off)
+                    break
+                except Exception as e:
+                    if wait is None:
+                        raise
+                    logger.warning(f"yfinance screener page {off} failed ({e}); retrying in {wait}s")
+                    time.sleep(wait)
             quotes = r.get("quotes", []) if isinstance(r, dict) else []
             if not quotes:
                 break
@@ -146,9 +183,15 @@ def fetch_top_us_tickers_by_market_cap(limit: int = 3000) -> List[str]:
         if len(_yf_syms) >= min(limit, 1000) * 0.6:   # sanity: a partial answer must not shrink the universe
             logger.info(f"✓ Universe from yfinance screener: {len(_yf_syms)} tickers")
             LAST_UNIVERSE_PROVIDER = "YFINANCE_SCREENER"
+            _save_universe(_yf_syms)
             return _yf_syms
         elif _yf_syms:
             logger.warning(f"yfinance screener returned only {len(_yf_syms)} tickers — falling back further")
+        _cached = _cached_universe(limit)
+        if len(_cached) >= min(limit, 1000) * 0.6:
+            logger.warning(f"yfinance screener unavailable — using the last good universe ({len(_cached)} tickers)")
+            LAST_UNIVERSE_PROVIDER = "YFINANCE_CACHED"
+            return _cached
 
     # --- Fallback 1: Polygon (skipped — returns alphabetical list) ---
     logger.info(
