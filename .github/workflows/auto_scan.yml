@@ -15,9 +15,9 @@ on:
     # Completes ~14:25 UTC; feeds the 14:30 UTC trade (10:30 ET).
     - cron: '30 13 * * 1-5'  # 13:30 UTC = 8:30 AM ET
 
-    # Afternoon scan — uses morning intraday price action.
-    # Completes ~18:25 UTC; feeds the 18:30 UTC trade (14:30 ET).
-    - cron: '30 17 * * 1-5'  # 17:30 UTC = 13:30 ET (NEW — replaced 15:00 UTC redundant scan)
+    # Afternoon scan (17:30 UTC cron) REMOVED 2026-12-24 (owner): the VPS dispatches its own scans at trade time, and this
+    # one arrived 4-6 h late, often after the shadow job (17:30 ET) had already read, and at night hit provider blocks.
+    # The 13:30 cron stays: delayed, it is usually what the shadow job reads.
 
     # End-of-day scan (20:00 UTC cron) REMOVED 2026-11-01: GitHub delays the scheduled runs by 3-5 h, so this one started
     # 22:55-23:53 UTC and ran across 00:00 UTC, when the price source returns an empty last Close for ~95 % of tickers

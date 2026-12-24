@@ -98,7 +98,8 @@ jobs:
           # silent (no notification spam every 30 min when system is healthy).
           PROBLEMS=()
           [ "$STATE_AGE_MIN" -gt 5 ] && PROBLEMS+=("state-feed ${STATE_AGE_MIN}m old")
-          [ "$SCAN_AGE_MIN" -gt 240 ] && PROBLEMS+=("scan ${SCAN_AGE_MIN}m old (>4h)")
+          # Scan age matters only before the close; delayed runs land in the evening, when no new scan is due.
+          [ "$SCAN_AGE_MIN" -gt 240 ] && [ "$(TZ=America/New_York date +%H)" -lt 16 ] && PROBLEMS+=("scan ${SCAN_AGE_MIN}m old (>4h)")
           [ "$ALL_ACTIVE" != "true" ] && PROBLEMS+=("services not all_active")
           [ "$PAUSED" = "true" ] && PROBLEMS+=("auto-trade PAUSED")
           [ "$PIPELINE_STATE" != "idle" ] && PROBLEMS+=("pipeline.state=$PIPELINE_STATE (expected idle)")

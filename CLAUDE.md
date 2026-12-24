@@ -184,7 +184,7 @@ Local `.env` has all 10 provider keys (FMP, POLYGON, FINNHUB, TIINGO, ALPHA_VANT
 - Config via: TRADE_TELEGRAM_TOKEN and TRADE_TELEGRAM_CHAT_ID env vars
 
 ## Automation
-- **GitHub Actions**: 4x daily scans (pre-market 8:30AM, 10AM, 3PM, 4:30PM ET), nightly outcome tracking, weekly ML retraining + backtest
+- **GitHub Actions**: scans are dispatched by the VPS pipeline (3x weekday) plus one timed scan (13:30 UTC cron, GitHub often delays it by hours), nightly outcome tracking, weekly ML retraining + backtest
 - **10AM scan** triggers auto-trade DRY RUN → sends Telegram alerts showing what it WOULD buy
 - **Both scans (GH Actions + Streamlit)** save to Supabase with user_id=stockscout_owner
 - **VPS deploy script**: `deploy/setup_vps.sh` for Ubuntu VPS (~$5/month) - NOT YET DEPLOYED
