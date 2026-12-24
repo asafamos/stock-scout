@@ -36,3 +36,11 @@ def test_integrity_blocks_only_real_damage(tmp_path, monkeypatch, share, blocked
 def test_monitor_flags_from_20_percent(share, red):
     flags = {c for lvl, c, _ in evaluate(_scan(nan_share=share), vix_real=15.0)["flags"] if lvl == "RED"}
     assert ({"RS_COLUMN_EMPTY", "PRICE_DATA_MISSING"} <= flags) is red
+
+
+@pytest.mark.parametrize("unknown,blocked", [(0, False), (13, False), (26, True), (61, True)])  # of 120 rows
+def test_integrity_blocks_missing_sectors(tmp_path, monkeypatch, unknown, blocked):
+    df = _scan()
+    df.loc[:unknown - 1 if unknown else -1, "Sector"] = ["Unknown", None, "", "nan"] * (unknown // 4) + ["Unknown"] * (unknown % 4)
+    errs = [e for e in _integrity_errors(df, tmp_path, monkeypatch) if "Sector unknown" in e]
+    assert bool(errs) is blocked

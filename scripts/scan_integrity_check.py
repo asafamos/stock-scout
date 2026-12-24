@@ -54,6 +54,7 @@ SCORE_MAX = 100.0
 REGIME_MISSING_MAX_FRAC = 0.50  # >50% of rows with no regime → broadcast broken
 PRICE_COLS = ("RS_63d", "Close")  # price-derived columns; both must be populated
 PRICE_NAN_MAX_FRAC = 0.30        # healthy max 0.18 over 49 scans; degraded 0.22/0.49/0.96/1.0
+SECTOR_UNKNOWN_MAX_FRAC = 0.20   # 90 scans: 87 at <= 11% (all with 100+ rows <= 8%), blocked ones 21/51/63%
 
 
 def _scan_meta() -> dict:
@@ -182,6 +183,18 @@ def check_parquet() -> Tuple[List[str], List[str]]:
         if not present.empty and present.nunique() == 1 and present.iloc[0] == "NEUTRAL":
             warnings.append(
                 "Market_Regime is NEUTRAL on 100% of rows — classifier may be broken"
+            )
+
+    # Missing sector (2026-12-23): Yahoo refused the company-data requests ("Invalid Crumb" /
+    # "Unauthorized"); the price columns were fine, but only 59 names survived and half had no
+    # sector, so sector blocking and the per-sector cap had nothing to act on.
+    if "Sector" in df.columns:
+        _sec = df["Sector"].astype(str).str.strip().str.lower()
+        _unknown = (df["Sector"].isna() | _sec.isin(["", "unknown", "none", "nan"])).sum() / max(n, 1)
+        if _unknown > SECTOR_UNKNOWN_MAX_FRAC:
+            errors.append(
+                f"Sector unknown on {_unknown*100:.0f}% of rows (> {SECTOR_UNKNOWN_MAX_FRAC*100:.0f}%) — "
+                f"company data missing for this scan; refusing to overwrite the last good scan"
             )
 
     # ML probability sanity (broader: dead-model detection)
