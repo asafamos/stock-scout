@@ -44,6 +44,7 @@ PENDING_PATH = OUTCOMES_DIR / "pending_scans.jsonl"    # scan snapshot awaiting 
 RESOLVED_PATH = OUTCOMES_DIR / "scan_outcomes.jsonl"    # resolved outcomes (training data)
 SCAN_PARQUET = ROOT / "data" / "scans" / "latest_scan.parquet"
 SCAN_JSON = ROOT / "data" / "scans" / "latest_scan.json"
+STALL_ALERT_DAYS = 5  # longer than a holiday weekend
 
 
 def _ensure_dirs():
@@ -445,14 +446,54 @@ def _resolve_one(rec: Dict, hist=None) -> Dict:
         return {**rec, "resolved": False, "resolve_error": str(e)[:120]}
 
 
+def _dedupe_exact(records: List[Dict]) -> List[Dict]:
+    """Drop rows that are identical copies. Same-day re-records of a ticker differ and are kept."""
+    seen, out = set(), []
+    for r in records:
+        k = json.dumps(r, sort_keys=True, default=str)
+        if k not in seen:
+            seen.add(k)
+            out.append(r)
+    return out
+
+
+def _newest_resolved_at() -> str:
+    newest = ""
+    if RESOLVED_PATH.exists():
+        with open(RESOLVED_PATH) as f:
+            for line in f:
+                try:
+                    newest = max(newest, str(json.loads(line).get("resolved_at") or ""))
+                except (ValueError, AttributeError):
+                    continue
+    return newest
+
+
+def _alert_if_stalled(n_matured: int) -> None:
+    """Telegram alert when results stopped arriving although records are waiting (2026-12: two silent weeks)."""
+    newest = _newest_resolved_at()
+    cutoff = (datetime.utcnow() - timedelta(days=STALL_ALERT_DAYS)).isoformat()
+    if not n_matured or not newest or newest >= cutoff:
+        return
+    msg = (f"No candidate outcome resolved since {newest[:10]} although {n_matured} matured records "
+           f"are waiting. Score evaluation (P1) is not collecting data.")
+    logger.error(msg)
+    try:
+        from core.trading import notifications
+        notifications.notify_error("Outcomes resolver", msg)
+    except Exception as e:
+        logger.warning("stall alert failed: %s", e)
+
+
 def resolve_matured(min_age_days: int = 29, max_per_run: int = 200) -> int:
     """Find unresolved scan records ≥ min_age_days old and try to resolve them.
 
-    Writes resolved records to scan_outcomes.jsonl. Keeps unresolved ones
-    in pending_scans.jsonl for retry.
+    Writes resolved records to scan_outcomes.jsonl. Records that fail stay in
+    pending_scans.jsonl for retry, at the BACK of the queue: left at the front,
+    delisted tickers filled the whole batch and nothing else was ever tried.
     """
     _ensure_dirs()
-    pending = _read_jsonl(PENDING_PATH)
+    pending = _dedupe_exact(_read_jsonl(PENDING_PATH))
     if not pending:
         logger.info("No pending records to resolve")
         return 0
@@ -463,35 +504,28 @@ def resolve_matured(min_age_days: int = 29, max_per_run: int = 200) -> int:
         if not r.get("resolved")
         and r.get("scan_date")
         and datetime.fromisoformat(r["scan_date"]).date() <= cutoff
-    ][:max_per_run]
+    ]
+    batch = matured[:max_per_run]
 
-    if not matured:
+    if not batch:
         logger.info("No matured records yet (min_age=%dd)", min_age_days)
         return 0
 
-    logger.info("Resolving %d matured records", len(matured))
+    logger.info("Resolving %d of %d matured records", len(batch), len(matured))
     resolved = []
-    still_pending = []
-    for rec in matured:
+    failed = []
+    for rec in batch:
         out = _resolve_one(rec)
         if out.get("resolved"):
             resolved.append(out)
         else:
-            still_pending.append(rec)
+            failed.append(rec)
 
-    # Rewrite pending file: keep unresolved (either too young OR just-failed)
-    matured_ids = {(r["scan_date"], r["ticker"]) for r in matured}
-    keep_records = [
-        r for r in pending
-        if (r.get("scan_date"), r.get("ticker")) not in matured_ids
-        or not r.get("resolved", False)  # double-safety
-    ]
-    # remove already-matured-and-just-resolved from keep_records
     resolved_ids = {(r["scan_date"], r["ticker"]) for r in resolved}
-    keep_records = [r for r in keep_records
-                    if (r.get("scan_date"), r.get("ticker")) not in resolved_ids]
-    # ... and re-add still-pending (ones that failed to resolve but matured)
-    keep_records.extend(still_pending)
+    batch_rows = {id(r) for r in batch}
+    keep_records = [r for r in pending
+                    if id(r) not in batch_rows and (r.get("scan_date"), r.get("ticker")) not in resolved_ids]
+    keep_records.extend(r for r in failed if (r.get("scan_date"), r.get("ticker")) not in resolved_ids)
 
     # Atomic rewrite
     tmp = PENDING_PATH.with_suffix(".tmp")
@@ -502,7 +536,8 @@ def resolve_matured(min_age_days: int = 29, max_per_run: int = 200) -> int:
 
     _append_jsonl(RESOLVED_PATH, resolved)
     logger.info("Resolved %d, still pending %d (total kept %d)",
-                len(resolved), len(still_pending), len(keep_records))
+                len(resolved), len(failed), len(keep_records))
+    _alert_if_stalled(len(matured) - len(resolved))
     return len(resolved)
 
 
