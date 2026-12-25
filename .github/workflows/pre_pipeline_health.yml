@@ -98,8 +98,13 @@ jobs:
           # silent (no notification spam every 30 min when system is healthy).
           PROBLEMS=()
           [ "$STATE_AGE_MIN" -gt 5 ] && PROBLEMS+=("state-feed ${STATE_AGE_MIN}m old")
-          # Scan age matters only before the close; delayed runs land in the evening, when no new scan is due.
-          [ "$SCAN_AGE_MIN" -gt 240 ] && [ "$(TZ=America/New_York date +%H)" -lt 16 ] && PROBLEMS+=("scan ${SCAN_AGE_MIN}m old (>4h)")
+          # Scan age matters only on a trading day before the close: delayed runs land in the evening, and on a
+          # holiday no scan is made. The list must match core/trading/market_hours.py (a test checks it).
+          HOLIDAYS="2026-01-01 2026-01-19 2026-02-16 2026-04-03 2026-05-25 2026-06-19 2026-07-03 2026-09-07 2026-11-26 2026-12-25 2027-01-01 2027-01-18 2027-02-15 2027-03-26 2027-05-31 2027-06-18 2027-07-05 2027-09-06 2027-11-25 2027-12-24"
+          SCAN_DUE=true
+          [ "$(TZ=America/New_York date +%H)" -ge 16 ] && SCAN_DUE=false
+          echo "$HOLIDAYS" | grep -q "$(TZ=America/New_York date +%F)" && SCAN_DUE=false
+          [ "$SCAN_AGE_MIN" -gt 240 ] && [ "$SCAN_DUE" = "true" ] && PROBLEMS+=("scan ${SCAN_AGE_MIN}m old (>4h)")
           [ "$ALL_ACTIVE" != "true" ] && PROBLEMS+=("services not all_active")
           [ "$PAUSED" = "true" ] && PROBLEMS+=("auto-trade PAUSED")
           [ "$PIPELINE_STATE" != "idle" ] && PROBLEMS+=("pipeline.state=$PIPELINE_STATE (expected idle)")

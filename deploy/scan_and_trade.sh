@@ -111,6 +111,12 @@ PREFLIGHT_RC=$?
 set -e
 echo "Preflight: $PREFLIGHT_OUT"
 case "$PREFLIGHT_OUT" in
+    SKIP:market_holiday_or_weekend)
+        # 2026-12-25: the GitHub scan skips holidays, so waiting here could only end in TIMEOUT + a false "FAILED" alert.
+        echo "US market closed today — no scan requested, nothing to do."
+        TG_ROUTINE "holiday" "Pipeline skipped" "US market closed today — no scan requested"
+        exit 0
+        ;;
     SKIP:*)
         REASON="${PREFLIGHT_OUT#SKIP:}"
         PIPELINE_MODE="SCAN_ONLY"
