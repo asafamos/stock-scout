@@ -1,42 +1,42 @@
 Feature Importance Report
-Generated: 2026-12-19 05:10:11
+Generated: 2026-12-26 06:07:21
 ============================================================
 
-Training Date: 2026-12-19 05:10:03
+Training Date: 2026-12-26 06:07:09
 Total Features: 10
-Total Training Samples: 126156
+Total Training Samples: 126013
 CV Folds: 5
-Mean OOS AUC: 0.5294 ± 0.0489
-Mean P@20: 33.0%
+Mean OOS AUC: 0.5320 ± 0.0287
+Mean P@20: 37.0%
 
 ============================================================
 📊 FEATURE IMPORTANCE ANALYSIS
 ============================================================
 
 🔹 Permutation Importance (AUC-based, Top 15):
-   MA50_Slope                   +0.0083 ± 0.0012 █
-   Distance_To_Resistance       +0.0016 ± 0.0006 
-   RSI_Delta_5d                 +0.0016 ± 0.0006 
-   Momentum_Acceleration        +0.0015 ± 0.0005 
-   Consolidation_Tightness      +0.0007 ± 0.0019 
-   Tightness_Ratio              +0.0004 ± 0.0006 
-   ATR_Pct                      -0.0032 ± 0.0031 
-   RS_vs_SPY_20d                -0.0038 ± 0.0013 
-   Support_Strength             -0.0161 ± 0.0015 
-   Distance_From_52w_Low        -0.0287 ± 0.0018 
+   MA50_Slope                   +0.0129 ± 0.0007 ██
+   ATR_Pct                      +0.0093 ± 0.0012 █
+   Consolidation_Tightness      +0.0069 ± 0.0023 █
+   Momentum_Acceleration        -0.0001 ± 0.0007 
+   Distance_To_Resistance       -0.0007 ± 0.0011 
+   Tightness_Ratio              -0.0008 ± 0.0007 
+   RSI_Delta_5d                 -0.0016 ± 0.0007 
+   RS_vs_SPY_20d                -0.0024 ± 0.0011 
+   Support_Strength             -0.0139 ± 0.0010 
+   Distance_From_52w_Low        -0.0309 ± 0.0014 
 
-⚠️  Harmful features (negative importance, consider removing): ['ATR_Pct', 'RS_vs_SPY_20d', 'Support_Strength', 'Distance_From_52w_Low']
+⚠️  Harmful features (negative importance, consider removing): ['Momentum_Acceleration', 'Distance_To_Resistance', 'Tightness_Ratio', 'RSI_Delta_5d', 'RS_vs_SPY_20d', 'Support_Strength', 'Distance_From_52w_Low']
 
 🔹 Feature Importance Tiers:
-   🥇 High impact (≥0.01):     0 features
-   🥈 Medium impact (0.005-0.01): 1 features
-   🥉 Low impact (0.001-0.005):   3 features
-   ❌ Negligible (<0.001):       6 features
+   🥇 High impact (≥0.01):     1 features
+   🥈 Medium impact (0.005-0.01): 2 features
+   🥉 Low impact (0.001-0.005):   0 features
+   ❌ Negligible (<0.001):       7 features
 
 ✅ No highly correlated features found (threshold=0.95)
 
-Recommended Features (5): ['MA50_Slope', 'Distance_To_Resistance', 'RSI_Delta_5d', 'Momentum_Acceleration', 'Consolidation_Tightness']
-Candidates for Removal (5): ['Tightness_Ratio', 'ATR_Pct', 'RS_vs_SPY_20d', 'Support_Strength', 'Distance_From_52w_Low']
+Recommended Features (5): ['MA50_Slope', 'ATR_Pct', 'Consolidation_Tightness', 'Momentum_Acceleration', 'Distance_To_Resistance']
+Candidates for Removal (5): ['Tightness_Ratio', 'RSI_Delta_5d', 'RS_vs_SPY_20d', 'Support_Strength', 'Distance_From_52w_Low']
 
 
 ============================================================
@@ -45,13 +45,13 @@ FULL PERMUTATION IMPORTANCE TABLE
 
 Feature                          Importance        Std
 -------------------------------------------------------
-MA50_Slope                        +0.008283   0.001210
-Distance_To_Resistance            +0.001601   0.000590
-RSI_Delta_5d                      +0.001555   0.000647
-Momentum_Acceleration             +0.001540   0.000456
-Consolidation_Tightness           +0.000741   0.001861
-Tightness_Ratio                   +0.000370   0.000597
-ATR_Pct                           -0.003232   0.003084
-RS_vs_SPY_20d                     -0.003827   0.001294
-Support_Strength                  -0.016068   0.001457
-Distance_From_52w_Low             -0.028744   0.001812
+MA50_Slope                        +0.012910   0.000718
+ATR_Pct                           +0.009340   0.001170
+Consolidation_Tightness           +0.006912   0.002286
+Momentum_Acceleration             -0.000069   0.000746
+Distance_To_Resistance            -0.000750   0.001080
+Tightness_Ratio                   -0.000825   0.000662
+RSI_Delta_5d                      -0.001587   0.000686
+RS_vs_SPY_20d                     -0.002401   0.001108
+Support_Strength                  -0.013925   0.001020
+Distance_From_52w_Low             -0.030950   0.001407
