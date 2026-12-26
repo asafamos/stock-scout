@@ -1,0 +1,97 @@
+{
+  "schema_version": 1,
+  "last_updated": "2026-12-26T14:34:36.756253+00:00",
+  "broadcast_seq": 312648,
+  "pipeline": {
+    "state": "idle",
+    "last_fire": "18:30:06",
+    "last_complete": null,
+    "regime": null,
+    "candidates_passed": null,
+    "skips": [],
+    "today_buys": 0,
+    "today_closes": 0
+  },
+  "positions": [
+    {
+      "ticker": "NVST",
+      "qty": 9,
+      "entry": 24.6,
+      "mkt": 23.56,
+      "pnl_pct": -4.23,
+      "pnl_abs": -9.36,
+      "peak_pct": 0.0,
+      "trail_pct": 12.8,
+      "target": 39.39,
+      "opened_at": "2026-12-01",
+      "earnings_date": "2027-02-03",
+      "days_to_earnings": 39
+    },
+    {
+      "ticker": "BZ",
+      "qty": 10,
+      "entry": 13.99,
+      "mkt": 15.47,
+      "pnl_pct": 10.54,
+      "pnl_abs": 14.75,
+      "peak_pct": 14.26,
+      "trail_pct": 20.0,
+      "target": 22.42,
+      "opened_at": "2026-12-01",
+      "earnings_date": "2027-03-17",
+      "days_to_earnings": 81
+    },
+    {
+      "ticker": "CXW",
+      "qty": 5,
+      "entry": 30.75,
+      "mkt": 31.34,
+      "pnl_pct": 1.93,
+      "pnl_abs": 2.97,
+      "peak_pct": 7.49,
+      "trail_pct": 19.0,
+      "target": 49.2,
+      "opened_at": "2026-12-01",
+      "earnings_date": "2027-02-10",
+      "days_to_earnings": 46
+    }
+  ],
+  "trade_log_today": [],
+  "ledger_summary": {
+    "today_realized": 0.0,
+    "lifetime_realized": null,
+    "trades_today": 0,
+    "reconciliation_delta": null,
+    "ledger_total": -158.11,
+    "pre_ledger_baseline": 0.0
+  },
+  "system_health": {
+    "stockscout-monitor": true,
+    "stockscout-pipeline.timer": true,
+    "stockscout-statusbot": true,
+    "stockscout-healthcheck.timer": true,
+    "stockscout-daily-summary.timer": true,
+    "stockscout-command-poller": true,
+    "ibgateway": true,
+    "all_active": true,
+    "scan_age_hours": 18.6,
+    "outcomes_age_days": 43,
+    "pipeline_next_fire": "2026-12-28T14:30:00+00:00"
+  },
+  "account": {
+    "net_liquidation": 752.07,
+    "cash": 47.19,
+    "tier": "sub_2k",
+    "snapshot_age_minutes": 0.1
+  },
+  "throttle": {
+    "active": false,
+    "level": "watch",
+    "mode": "alert",
+    "win_rate": null,
+    "size_multiplier": 1.0,
+    "trades_in_window": 29,
+    "mean_pct": -1.09,
+    "upper95_pct": 1.35
+  }
+}
