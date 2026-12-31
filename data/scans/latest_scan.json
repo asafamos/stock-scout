@@ -1,6 +1,6 @@
 {
-  "timestamp": "2026-12-31T14:41:45.112635Z",
-  "universe_size": 100,
+  "timestamp": "2026-12-31T16:21:30.580316Z",
+  "universe_size": 194,
   "universe_name": "default",
   "config_version": "unknown",
   "lookback_days": 250,
@@ -201,10 +201,10 @@
   "scan_type": "auto_github_actions",
   "universe_count": 2000,
   "provider": "Unknown",
-  "results_count": 100,
+  "results_count": 194,
   "batches_ok": 10,
   "beta_filter_enabled": true,
   "fundamental_enabled": true,
-  "runtime_seconds": 589.73,
+  "runtime_seconds": 1182.71,
   "scoring_skipped": 0
 }
